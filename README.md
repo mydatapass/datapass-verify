@@ -1,8 +1,8 @@
-# datapass-verify
+# mydatapass-verify
 
-**Independently verify a DataPass export — without trusting us.**
+**Independently verify a MyDataPass export — without trusting us.**
 
-[DataPass](https://mydatapass.app) delivers customer data offboarding exports as encrypted, audit-logged packages. This repository contains everything a recipient (or their security team) needs to **decrypt and verify an export with zero DataPass involvement**: the package format specification and two standalone verifiers.
+[MyDataPass](https://mydatapass.app) delivers customer data offboarding exports as encrypted, audit-logged packages. This repository contains everything a recipient (or their security team) needs to **decrypt and verify an export with zero MyDataPass involvement**: the package format specification and two standalone verifiers.
 
 ## Why this repo exists
 
@@ -14,7 +14,7 @@ Our security model does not rely on secrecy of the format — it relies on the s
 
 ## What's in an export package
 
-A DataPass package is a JSON file with four fields:
+A MyDataPass package is a JSON file with four fields:
 
 | Field | Description |
 |---|---|
@@ -44,7 +44,7 @@ The script prompts for the passphrase, decrypts, and confirms the plaintext dige
 
 ## What this repo is NOT
 
-This is **not** the DataPass product source code. It is the public, auditable surface: the delivery format, the verification tooling, and our [security model](SECURITY.md). Questions or responsible disclosure: **silvia@mydatapass.pro**.
+This is **not** the MyDataPass product source code. It is the public, auditable surface: the delivery format, the verification tooling, and our [security model](SECURITY.md). Questions or responsible disclosure: **silvia@mydatapass.pro**.
 
 ## License
 
