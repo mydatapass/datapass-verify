@@ -2,44 +2,59 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>DataPass — Offline Export Verifier</title>
+<title>DataPass — Offline Verifier</title>
 <!-- Fully offline: no external resources, no network requests. Open from file:// -->
 <style>
   body { font-family: system-ui, sans-serif; max-width: 640px; margin: 3rem auto; padding: 0 1rem; color: #1e293b; }
-  h1 { font-size: 1.4rem; } code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; }
+  h1 { font-size: 1.4rem; } h2 { font-size: 1.05rem; margin-top: 0; }
+  code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; }
   label { display: block; margin: 1rem 0 .3rem; font-weight: 600; font-size: .9rem; }
   input { width: 100%; padding: .5rem; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; }
   button { margin-top: 1.2rem; padding: .6rem 1.4rem; border: 0; border-radius: 8px; background: #0d9488; color: #fff; font-weight: 600; cursor: pointer; }
   button:disabled { background: #94a3b8; }
-  #result { margin-top: 1.5rem; padding: 1rem; border-radius: 8px; display: none; white-space: pre-wrap; word-break: break-all; font-size: .9rem; }
+  section { border: 1px solid #e2e8f0; border-radius: 12px; padding: 1.2rem 1.4rem; margin: 1.5rem 0; }
+  .result { margin-top: 1.2rem; padding: 1rem; border-radius: 8px; display: none; white-space: pre-wrap; word-break: break-all; font-size: .9rem; }
   .ok { background: #ecfdf5; border: 1px solid #34d399; } .fail { background: #fef2f2; border: 1px solid #f87171; }
   .note { font-size: .8rem; color: #64748b; margin-top: 2rem; }
 </style>
 </head>
 <body>
-<h1>DataPass — Offline Export Verifier</h1>
-<p>Decrypts a DataPass export package and verifies its SHA-256 integrity digest, entirely in your browser via WebCrypto. <strong>Nothing leaves this page</strong> — you can disconnect from the internet before using it.</p>
+<h1>DataPass — Offline Verifier</h1>
+<p>Runs entirely in your browser via WebCrypto. <strong>Nothing leaves this page</strong> — disconnect from the internet before using it if you like.</p>
 
-<label for="file">Package file (JSON)</label>
-<input type="file" id="file" accept=".json,application/json">
+<!-- ── 1) Execution certificate signature ─────────────────────────────────── -->
+<section>
+  <h2>1 · Execution certificate signature</h2>
+  <p style="font-size:.9rem;color:#475569">Verifies the Ed25519 signature of an execution certificate against the <strong>pinned</strong> MyDataPass public key — proving it was issued by MyDataPass and not altered.</p>
+  <label for="certFile">Certificate file (.html)</label>
+  <input type="file" id="certFile" accept=".html,.json,text/html,application/json">
+  <button id="certGo" disabled>Verify signature</button>
+  <div id="certResult" class="result"></div>
+</section>
 
-<label for="pass">Passphrase</label>
-<input type="password" id="pass" autocomplete="off">
+<!-- ── 2) Package integrity / decryption ──────────────────────────────────── -->
+<section>
+  <h2>2 · Package integrity &amp; decryption</h2>
+  <p style="font-size:.9rem;color:#475569">Decrypts a DataPass export package and verifies its SHA-256 digest.</p>
+  <label for="file">Package file (JSON)</label>
+  <input type="file" id="file" accept=".json,application/json">
+  <label for="pass">Passphrase</label>
+  <input type="password" id="pass" autocomplete="off">
+  <button id="go" disabled>Decrypt &amp; verify</button>
+  <div id="result" class="result"></div>
+</section>
 
-<button id="go" disabled>Decrypt &amp; verify</button>
-<div id="result"></div>
-<p class="note">Format: AES-256-GCM · PBKDF2-HMAC-SHA256, 310,000 iterations, 32-byte key · 16-byte salt · 12-byte nonce. Spec and CLI verifier: github repo <code>datapass-verify</code>.</p>
+<p class="note">Package: AES-256-GCM · PBKDF2-HMAC-SHA256, 310,000 iterations. Certificate: Ed25519 over canonical JSON. The pinned public key(s) are embedded below by key id (<code>kid</code>); on rotation, add the new kid + key. CLI equivalent: <code>verify.py</code>.</p>
 
 <script>
 "use strict";
-const fileEl = document.getElementById("file");
-const passEl = document.getElementById("pass");
-const goEl = document.getElementById("go");
-const resEl = document.getElementById("result");
 
-function ready() { goEl.disabled = !(fileEl.files.length && passEl.value.length); }
-fileEl.addEventListener("change", ready);
-passEl.addEventListener("input", ready);
+/* Pinned MyDataPass signing public key(s), by kid (SPKI base64, i.e. the body of
+   cert-public-key.pem). On key rotation, ADD the new kid + key here — never replace,
+   so previously-issued certificates keep verifying. */
+const PINNED_KEYS = {
+  "mdp-ed25519-2026": "MCowBQYDK2VwAyEA/1BR41n71qjdVZpNYVbT2U1GgC0of9VWQ4QSF+v0BVQ=",
+};
 
 function b64ToBytes(b64) {
   const bin = atob(b64);
@@ -50,17 +65,79 @@ function b64ToBytes(b64) {
 function hex(buf) {
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
-function show(ok, msg) {
-  resEl.className = ok ? "ok" : "fail";
-  resEl.style.display = "block";
-  resEl.textContent = msg;
+function show(el, ok, msg) {
+  el.className = "result " + (ok ? "ok" : "fail");
+  el.style.display = "block";
+  el.textContent = msg;
 }
+
+// Canonical JSON — byte-for-byte identical to the issuer's signer.
+function canon(v) {
+  if (v === null || typeof v !== "object") return JSON.stringify(v);
+  if (Array.isArray(v)) return "[" + v.map(canon).join(",") + "]";
+  const k = Object.keys(v).sort();
+  return "{" + k.map(x => JSON.stringify(x) + ":" + canon(v[x])).join(",") + "}";
+}
+
+// ── 1) Certificate signature ──────────────────────────────────────────────
+const certFileEl = document.getElementById("certFile");
+const certGoEl = document.getElementById("certGo");
+const certResEl = document.getElementById("certResult");
+certFileEl.addEventListener("change", () => { certGoEl.disabled = !certFileEl.files.length; });
+
+certGoEl.addEventListener("click", async () => {
+  try {
+    const raw = await certFileEl.files[0].text();
+    const m = raw.match(/id="dp-manifest"[^>]*>([\s\S]*?)<\/script>/);
+    const blob = (m ? m[1] : raw).replace(/\\u003c/g, "<");
+    const signed = JSON.parse(blob);
+    const manifest = signed.manifest;
+    if (!manifest) return show(certResEl, false, "FAIL: no manifest found in the file.");
+    if (!signed.signature) return show(certResEl, false, "FAIL: certificate is UNSIGNED (a draft / not sealed).");
+
+    const kid = manifest.kid;
+    const spkiB64 = PINNED_KEYS[kid];
+    if (!spkiB64) return show(certResEl, false, "FAIL: unknown key id '" + kid + "'. Pinned: " + Object.keys(PINNED_KEYS).join(", "));
+
+    let pub;
+    try {
+      pub = await crypto.subtle.importKey("spki", b64ToBytes(spkiB64), { name: "Ed25519" }, false, ["verify"]);
+    } catch {
+      return show(certResEl, false, "FAIL: this browser lacks WebCrypto Ed25519. Use the CLI: python verify.py --cert <file>");
+    }
+    // Verify against the PINNED key, never the publicKey embedded in the document.
+    const msg = new TextEncoder().encode(canon(manifest));
+    const ok = await crypto.subtle.verify({ name: "Ed25519" }, pub, b64ToBytes(signed.signature), msg);
+    if (!ok) return show(certResEl, false, "FAIL: signature does NOT match — forged or tampered certificate.");
+
+    show(certResEl, true,
+      "OK: certificate signature valid (kid=" + kid + ").\n" +
+      "token:       " + manifest.token + "\n" +
+      "packageHash: " + manifest.packageHash + "\n" +
+      "vendor:      " + ((manifest.vendor || {}).company || "—") + "\n" +
+      "recipient:   " + ((manifest.recipient || {}).name || "—") + "\n" +
+      "sealedAtUtc: " + manifest.sealedAtUtc + "\n" +
+      "Tip: also recompute the ZIP's package hash and compare with packageHash.");
+  } catch (e) {
+    show(certResEl, false, "FAIL: " + e.message);
+  }
+});
+
+// ── 2) Package integrity ──────────────────────────────────────────────────
+const fileEl = document.getElementById("file");
+const passEl = document.getElementById("pass");
+const goEl = document.getElementById("go");
+const resEl = document.getElementById("result");
+
+function ready() { goEl.disabled = !(fileEl.files.length && passEl.value.length); }
+fileEl.addEventListener("change", ready);
+passEl.addEventListener("input", ready);
 
 goEl.addEventListener("click", async () => {
   try {
     const pkg = JSON.parse(await fileEl.files[0].text());
     for (const k of ["ciphertext_b64", "iv_b64", "salt_b64", "hash_sha256"]) {
-      if (!pkg[k]) return show(false, "FAIL: package is missing field " + k);
+      if (!pkg[k]) return show(resEl, false, "FAIL: package is missing field " + k);
     }
     const salt = b64ToBytes(pkg.salt_b64);
     const iv = b64ToBytes(pkg.iv_b64);
@@ -76,14 +153,14 @@ goEl.addEventListener("click", async () => {
     try {
       plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, ciphertext);
     } catch {
-      return show(false, "FAIL: decryption failed — wrong passphrase or tampered ciphertext (GCM tag mismatch).");
+      return show(resEl, false, "FAIL: decryption failed — wrong passphrase or tampered ciphertext (GCM tag mismatch).");
     }
 
     const digest = hex(await crypto.subtle.digest("SHA-256", plaintext));
     if (digest !== pkg.hash_sha256) {
-      return show(false, "FAIL: integrity mismatch.\nexpected " + pkg.hash_sha256 + "\ngot      " + digest);
+      return show(resEl, false, "FAIL: integrity mismatch.\nexpected " + pkg.hash_sha256 + "\ngot      " + digest);
     }
-    show(true, "OK: package authentic and intact (" + plaintext.byteLength.toLocaleString() +
+    show(resEl, true, "OK: package authentic and intact (" + plaintext.byteLength.toLocaleString() +
       " bytes)\nsha256 = " + digest);
 
     const blob = new Blob([plaintext]);
@@ -96,7 +173,7 @@ goEl.addEventListener("click", async () => {
     resEl.appendChild(document.createTextNode("\n"));
     resEl.appendChild(a);
   } catch (e) {
-    show(false, "FAIL: " + e.message);
+    show(resEl, false, "FAIL: " + e.message);
   }
 });
 </script>
