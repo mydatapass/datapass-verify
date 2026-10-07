@@ -12,6 +12,15 @@ Our security model does not rely on secrecy of the format — it relies on the s
 - Recipients can decrypt and verify integrity **offline**, with no DataPass servers involved.
 - If DataPass disappeared tomorrow, every delivered package would remain fully recoverable with the passphrase and this tooling.
 
+## Transparency log: retention and closure commitment
+
+Every signed certificate's SHA-256 fingerprint is appended to the public transparency log at [mydatapass.app/transparency](https://mydatapass.app/transparency). The log holds hashes only, no customer data.
+
+- **Retention:** each log entry is kept for at least **5 years** from the date it was added, and for as long as MyDataPass operates.
+- **If MyDataPass ceases operations:** we will publish a **final copy of the complete log** in a public archive (this repository, or a public archive linked from it), so every certificate remains checkable against the log without us.
+
+The full certificate record (with the names of the parties) is kept for a fixed period per service and then reduced to its hash; the periods are in our Terms (§ 8) and DPA (Annex 1). A signed certificate stays verifiable offline with its signature, qualified time stamp and anchor, so keep your own copy.
+
 ## What's in an export package
 
 A MyDataPass package is a JSON file with four fields:
