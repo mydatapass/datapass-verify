@@ -5,8 +5,8 @@ This document describes how MyDataPass handles data during a customer offboardin
 ## Principles
 
 1. **Zero plaintext retention.** Exported content is encrypted in memory and delivered as ciphertext only. MyDataPass never writes exported content to disk in plaintext.
-2. **We cannot read your data after delivery.** The decryption passphrase is generated for the recipient and is never stored by DataPass. There is no recovery mechanism — by design.
-3. **Trust through verifiability.** The package format and verification tooling in this repository let any recipient independently confirm integrity and authenticity, offline, without DataPass involvement.
+2. **We cannot read your data after delivery.** The decryption passphrase is generated for the recipient and is never stored by MyDataPass. There is no recovery mechanism — by design.
+3. **Trust through verifiability.** The package format and verification tooling in this repository let any recipient independently confirm integrity and authenticity, offline, without MyDataPass involvement.
 
 ## Cryptography
 

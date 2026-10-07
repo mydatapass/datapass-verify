@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>DataPass — Offline Verifier</title>
+<title>MyDataPass Offline Verifier</title>
 <!-- Fully offline: no external resources, no network requests. Open from file:// -->
 <style>
   body { font-family: system-ui, sans-serif; max-width: 640px; margin: 3rem auto; padding: 0 1rem; color: #1e293b; }
@@ -19,7 +19,7 @@
 </style>
 </head>
 <body>
-<h1>DataPass — Offline Verifier</h1>
+<h1>MyDataPass Offline Verifier</h1>
 <p>Runs entirely in your browser via WebCrypto. <strong>Nothing leaves this page</strong> — disconnect from the internet before using it if you like.</p>
 
 <!-- ── 1) Execution certificate signature ─────────────────────────────────── -->
@@ -35,7 +35,7 @@
 <!-- ── 2) Package integrity / decryption ──────────────────────────────────── -->
 <section>
   <h2>2 · Package integrity &amp; decryption</h2>
-  <p style="font-size:.9rem;color:#475569">Decrypts a DataPass export package and verifies its SHA-256 digest.</p>
+  <p style="font-size:.9rem;color:#475569">Decrypts a MyDataPass export package and verifies its SHA-256 digest.</p>
   <label for="file">Package file (JSON)</label>
   <input type="file" id="file" accept=".json,application/json">
   <label for="pass">Passphrase</label>

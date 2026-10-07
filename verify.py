@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Standalone offline verifier for DataPass.
+Standalone offline verifier for MyDataPass.
 
-Two independent checks, both fully offline (no DataPass servers):
+Two independent checks, both fully offline (no MyDataPass servers):
 
   1) Package integrity / decryption (AES-256-GCM, PBKDF2-HMAC-SHA256 310k):
          python verify.py package.json [--out exported-data.bin]
@@ -141,7 +141,7 @@ def verify_certificate(path: str) -> int:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Verify a DataPass package or execution certificate offline.")
+    parser = argparse.ArgumentParser(description="Verify a MyDataPass package or execution certificate offline.")
     parser.add_argument("package", nargs="?", help="Path to the package JSON file (integrity check)")
     parser.add_argument("--cert", help="Path to the execution certificate (.html) — verifies the Ed25519 signature")
     parser.add_argument("--out", help="Write decrypted plaintext to this file (package mode)")

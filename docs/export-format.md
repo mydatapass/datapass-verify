@@ -1,6 +1,6 @@
-# DataPass Export Package Format (v1)
+# MyDataPass Export Package Format (v1)
 
-A DataPass export package is a UTF-8 JSON document with exactly these fields:
+A MyDataPass export package is a UTF-8 JSON document with exactly these fields:
 
 ```json
 {
@@ -32,4 +32,4 @@ Reference implementations: [`verify.py`](../verify.py) (Python) and [`verify.htm
 
 - **Why PBKDF2 and not Argon2?** PBKDF2-SHA256 is the strongest KDF natively available in browser WebCrypto, which enables fully offline browser-side verification with zero dependencies. An Argon2 upgrade is planned once WASM-based verification is bundled; the format version will be bumped.
 - **Why no AAD?** The package carries no associated metadata that requires binding to the ciphertext; integrity of the content itself is covered by the GCM tag and the plaintext digest.
-- Passphrase strength matters: the format's security against brute force depends on the delivered passphrase, which DataPass generates with high entropy and transmits out-of-band from the package.
+- Passphrase strength matters: the format's security against brute force depends on the delivered passphrase, which MyDataPass generates with high entropy and transmits out-of-band from the package.

@@ -1,4 +1,4 @@
-# DataPass Audit Log Format (v1)
+# MyDataPass Audit Log Format (v1)
 
 Every export is accompanied by an audit trail. The log is append-only: events are never updated or deleted. Clients receive their audit log together with the delivered package and can request it at any time during the engagement.
 

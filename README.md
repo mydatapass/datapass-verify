@@ -9,8 +9,8 @@
 Our security model does not rely on secrecy of the format — it relies on the strength of the passphrase and standard, auditable cryptography. Publishing the format and the verification tooling means:
 
 - Your security team can review exactly how packages are encrypted **before** signing anything.
-- Recipients can decrypt and verify integrity **offline**, with no DataPass servers involved.
-- If DataPass disappeared tomorrow, every delivered package would remain fully recoverable with the passphrase and this tooling.
+- Recipients can decrypt and verify integrity **offline**, with no MyDataPass servers involved.
+- If MyDataPass disappeared tomorrow, every delivered package would remain fully recoverable with the passphrase and this tooling.
 
 ## Transparency log: retention and closure commitment
 
